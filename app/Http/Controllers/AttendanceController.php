@@ -1,0 +1,424 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
+use App\Models\Attendance;
+use App\Models\BreakTime;
+use App\Models\AttendanceRequest;
+use App\Models\AttendanceRequestBreak;
+
+class AttendanceController extends Controller
+{
+    public function index()
+    {
+        $user = Auth::user();
+
+        $attendance = Attendance::where(
+            'user_id',
+            $user->id
+        )
+        ->whereDate(
+            'work_date',
+            Carbon::today()
+        )
+        ->latest()
+        ->first();
+
+        if (!$attendance) {
+
+            $user->attendance_status = '勤務外';
+
+        } elseif ($attendance->status == 1) {
+
+            $user->attendance_status = '出勤中';
+
+        } elseif ($attendance->status == 2) {
+
+            $user->attendance_status = '休憩中';
+
+        } elseif ($attendance->status == 3) {
+
+            $user->attendance_status = '退勤済';
+        }
+
+        $formattedDate = Carbon::now()->isoFormat('YYYY年M月D日(ddd)');
+
+        $formattedTime = Carbon::now()->format('H:i');
+
+        return view(
+            'user.attendance-register',
+            compact(
+                'user',
+                'formattedDate',
+                'formattedTime'
+            )
+        );
+    }
+
+        public function list(Request $request)
+        {
+            $date = $request->date
+                ? Carbon::parse($request->date)
+                : Carbon::today();
+
+            $previousMonth = $date
+                ->copy()
+                ->subMonth()
+                ->format('Y-m');
+
+            $nextMonth = $date
+                ->copy()
+                ->addMonth()
+                ->format('Y-m');
+
+            $attendances = Attendance::with('breaks')
+                ->where('user_id', Auth::id())
+                ->whereYear('work_date', $date->year)
+                ->whereMonth('work_date', $date->month)
+                ->orderBy('work_date')
+                ->get();
+
+            $formattedAttendanceRecords = [];
+
+            $startOfMonth = $date->copy()->startOfMonth();
+            $endOfMonth = $date->copy()->endOfMonth();
+
+            for (
+                $day = $startOfMonth->copy();
+                $day->lte($endOfMonth);
+                $day->addDay()
+            ) {
+
+                $attendance = $attendances->first(function ($item) use ($day) {
+                    return Carbon::parse($item->work_date)->format('Y-m-d')
+                        === $day->format('Y-m-d');
+                });
+
+                // 勤怠が存在しない日
+                if (!$attendance) {
+
+                    $formattedAttendanceRecords[] = [
+                        'id' => null,
+                        'date' => $day->format('m/d'),
+                        'clock_in' => '',
+                        'clock_out' => '',
+                        'total_break_time' => '',
+                        'total_time' => '',
+                    ];
+
+                    continue;
+                }
+
+                $totalBreakMinutes = 0;
+
+                foreach ($attendance->breaks as $break) {
+
+                    if (
+                        $break->break_start &&
+                        $break->break_end
+                    ) {
+
+                        $start = Carbon::parse(
+                            $break->break_start
+                        );
+
+                        $end = Carbon::parse(
+                            $break->break_end
+                        );
+
+                        $totalBreakMinutes +=
+                            $end->diffInMinutes($start);
+                    }
+                }
+
+                $totalBreakTime = sprintf(
+                    '%d:%02d',
+                    floor($totalBreakMinutes / 60),
+                    $totalBreakMinutes % 60
+                );
+
+                $totalWorkTime = '';
+
+                if (
+                    $attendance->clock_in &&
+                    $attendance->clock_out
+                ) {
+
+                    $clockIn = Carbon::parse(
+                        $attendance->clock_in
+                    );
+
+                    $clockOut = Carbon::parse(
+                        $attendance->clock_out
+                    );
+
+                    $workMinutes =
+                        $clockOut->diffInMinutes($clockIn)
+                        - $totalBreakMinutes;
+
+                    $totalWorkTime = sprintf(
+                        '%d:%02d',
+                        floor($workMinutes / 60),
+                        $workMinutes % 60
+                    );
+                }
+
+                $formattedAttendanceRecords[] = [
+                    'id' => $attendance->id,
+                    'date' => $day->format('m/d'),
+                    'clock_in' => $attendance->clock_in,
+                    'clock_out' => $attendance->clock_out,
+                    'total_break_time' => $totalBreakTime,
+                    'total_time' => $totalWorkTime,
+                ];
+            }
+
+            return view(
+                'user.user-attendance-list',
+                compact(
+                    'date',
+                    'previousMonth',
+                    'nextMonth',
+                    'formattedAttendanceRecords'
+                )
+            );
+        }
+
+    public function store(Request $request)
+    {
+        $today = Carbon::today();
+
+        $attendance = Attendance::where(
+            'user_id',
+            Auth::id()
+        )
+        ->whereDate('work_date', $today)
+        ->latest()
+        ->first();
+
+        switch ($request->action) {
+
+            case 'clock_in':
+
+                // 当日の勤怠がすでに存在する場合
+                if ($attendance) {
+                    return redirect('/attendance');
+                }
+
+                // 当日の勤怠がない場合のみ登録
+                Attendance::create([
+                    'user_id' => Auth::id(),
+                    'work_date' => $today,
+                    'clock_in' => now()->format('H:i:s'),
+                    'status' => 1,
+                ]);
+
+                break;
+
+            case 'break_in':
+
+                BreakTime::create([
+                    'attendance_id' => $attendance->id,
+                    'break_start'   => now()->format('H:i:s'),
+                ]);
+
+                $attendance->update([
+                    'status' => 2,
+                ]);
+
+                break;
+
+            case 'break_out':
+
+                $break = BreakTime::where(
+                    'attendance_id',
+                    $attendance->id
+                )
+                ->whereNull('break_end')
+                ->latest()
+                ->first();
+
+                if ($break) {
+                    $break->update([
+                        'break_end' => now()->format('H:i:s'),
+                    ]);
+                }
+
+                $attendance->update([
+                    'status' => 1,
+                ]);
+
+                break;
+
+            case 'clock_out':
+
+                $attendance->update([
+                    'clock_out' => now()->format('H:i:s'),
+                    'status' => 3,
+                ]);
+
+                break;
+        }
+
+        return redirect('/attendance');
+    }
+
+        public function show($attendance_id)
+        {
+            $attendance = Attendance::with('breaks')
+                ->findOrFail($attendance_id);
+
+            $user = $attendance->user;
+
+            $application =
+                AttendanceRequest::where(
+                    'attendance_id',
+                    $attendance_id
+                )
+                ->latest()
+                ->first();
+
+            $data = [
+
+                'id' => $attendance->id,
+
+                'year' => Carbon::parse(
+                    $attendance->work_date
+                )->format('Y年'),
+
+                'date' => Carbon::parse(
+                    $attendance->work_date
+                )->format('n月j日'),
+
+                'clock_in' => $attendance->clock_in,
+
+                'clock_out' => $attendance->clock_out,
+
+                'comment' => $attendance->note,
+
+                'application' => $application,
+
+                'breaks' => [],
+            ];
+
+            foreach ($attendance->breaks as $break) {
+
+                $data['breaks'][] = [
+
+                    'break_in' => $break->break_start,
+
+                    'break_out' => $break->break_end,
+
+                ];
+            }
+
+            return view(
+                'user.user-detail',
+                compact(
+                    'user',
+                    'data'
+                )
+            );
+        }
+
+        public function update(
+            Request $request,
+            $attendance_id
+        )
+        {
+            $request->validate(
+                [
+                    'new_clock_in' => [
+                        'required',
+                        'before:new_clock_out',
+                    ],
+
+                    'new_clock_out' => [
+                        'required',
+                    ],
+
+                    'comment' => [
+                        'required',
+                    ],
+                ],
+                [
+                    'new_clock_in.before'
+                        => '出勤時間が不適切な値です',
+
+                    'comment.required'
+                        => '備考を記入してください',
+                ]
+            );
+
+            foreach ($request->input('new_break_in', []) as $index => $breakIn) {
+
+                $breakOut =
+                    $request->new_break_out[$index] ?? null;
+
+                if (
+                    !empty($breakIn) &&
+                    !empty($request->new_clock_out) &&
+                    $breakIn > $request->new_clock_out
+                ) {
+                    return back()
+                        ->withErrors([
+                            "new_break_in.$index"
+                                => '休憩時間が不適切な値です',
+                        ])
+                        ->withInput();
+                }
+
+                if (
+                    !empty($breakOut) &&
+                    !empty($request->new_clock_out) &&
+                    $breakOut > $request->new_clock_out
+                ) {
+                    return back()
+                        ->withErrors([
+                            "new_break_out.$index"
+                                => '休憩時間もしくは退勤時間が不適切な値です',
+                        ])
+                        ->withInput();
+                }
+            }
+
+            $attendanceRequest =
+                AttendanceRequest::create([
+                    'attendance_id' => $attendance_id,
+                    'requested_clock_in' => $request->new_clock_in,
+                    'requested_clock_out' => $request->new_clock_out,
+                    'note' => $request->comment,
+                    'status' => 0,
+                ]);
+
+            foreach ($request->input('new_break_in', []) as $index => $breakIn) {
+
+                $breakOut =
+                    $request->new_break_out[$index] ?? null;
+
+                if (
+                    empty($breakIn) ||
+                    empty($breakOut)
+                ) {
+                    continue;
+                }
+
+                AttendanceRequestBreak::create([
+                    'attendance_request_id' =>
+                        $attendanceRequest->id,
+
+                    'requested_break_start' =>
+                        $breakIn,
+
+                    'requested_break_end' =>
+                        $breakOut,
+                ]);
+            }
+
+            return redirect('/attendance/list');
+        }
+
+}

@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\AttendanceRequest;
+use Carbon\Carbon;
+use App\Models\Attendance;
+use App\Models\BreakTime;
+use Illuminate\Support\Facades\DB;
+
+class AdminAttendanceRequestController extends Controller
+{
+    public function show($attendance_correct_request_id)
+    {
+        $request = AttendanceRequest::with(
+            'attendance.user',
+            'attendanceRequestBreaks'
+        )
+        ->findOrFail(
+            $attendance_correct_request_id
+        );
+
+        $user = $request->attendance->user;
+
+        $application = (object)[
+
+            'id' => $request->id,
+
+            'new_date' => Carbon::parse(
+                $request->attendance->work_date
+            ),
+
+            'new_clock_in' =>
+                $request->requested_clock_in,
+
+            'new_clock_out' =>
+                $request->requested_clock_out,
+
+            'comment' =>
+                $request->note,
+
+            'approval_status' =>
+                $request->status == 0
+                ? '承認待ち'
+                : '承認済み',
+
+            'proposalBreaks' =>
+                $request->attendanceRequestBreaks
+                    ->map(function ($break) {
+
+                        return (object)[
+                            'break_in' =>
+                                $break->requested_break_start,
+
+                            'break_out' =>
+                                $break->requested_break_end,
+                        ];
+                    }),
+        ];
+
+        return view(
+            'admin.admin-application-detail',
+            compact(
+                'application',
+                'user'
+            )
+        );
+    }
+
+    public function update(
+        $attendance_correct_request_id
+    )
+    {
+        // 修正申請を取得
+        $attendanceRequest =
+            AttendanceRequest::with([
+                'attendance',
+                'attendanceRequestBreaks'
+            ])->findOrFail(
+                $attendance_correct_request_id
+            );
+
+        // 修正対象の勤怠情報
+        $attendance = $attendanceRequest->attendance;
+
+        // 勤怠・休憩・承認状態をまとめて更新
+        DB::transaction(function () use (
+            $attendanceRequest,
+            $attendance
+        ) {
+
+            // ① 出勤・退勤・備考を更新
+            $attendance->update([
+                'clock_in' =>
+                    $attendanceRequest->requested_clock_in,
+
+                'clock_out' =>
+                    $attendanceRequest->requested_clock_out,
+
+                'note' =>
+                    $attendanceRequest->note,
+            ]);
+
+
+            // ② 既存の休憩情報を取得
+            $existingBreaks = BreakTime::where(
+                'attendance_id',
+                $attendance->id
+            )
+            ->orderBy('id')
+            ->get();
+
+
+            // ③ 申請された休憩情報を取得
+            $requestedBreaks =
+                $attendanceRequest->attendanceRequestBreaks
+                    ->sortBy('id')
+                    ->values();
+
+
+            // ④ 休憩時間を更新・追加
+            foreach ($requestedBreaks as $index => $requestedBreak) {
+
+                // 既存の休憩がある場合
+                if (isset($existingBreaks[$index])) {
+
+                    $break = $existingBreaks[$index];
+
+                } else {
+
+                    // 新しい休憩を作成
+                    $break = new BreakTime();
+
+                    $break->attendance_id = $attendance->id;
+                }
+
+                // 休憩開始・終了時間を反映
+                $break->break_start =
+                    $requestedBreak->requested_break_start;
+
+                $break->break_end =
+                    $requestedBreak->requested_break_end;
+
+                $break->save();
+            }
+
+
+            // ⑤ 承認済みに変更
+            $attendanceRequest->update([
+                'status' => 1,
+            ]);
+        });
+
+
+        // ⑥ 修正申請一覧へ戻る
+        return redirect(
+            '/stamp_correction_request/list'
+        );
+    }
+
+}
