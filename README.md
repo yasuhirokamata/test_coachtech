@@ -11,8 +11,8 @@
 GitHubから本リポジトリをクローンし、プロジェクトディレクトリに移動します。
 
 ```bash
-git clone <このプロジェクトのGitHubリポジトリURL>
-cd <クローンしたディレクトリ名>
+git clone https://github.com/yasuhirokamata/test_coachtech.git
+cd test_coachtech
 ```
 
 ※ 上記の `<...>` は提出するリポジトリの実際のURLとディレクトリ名に置き換えてください。
