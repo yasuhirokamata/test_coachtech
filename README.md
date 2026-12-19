@@ -15,8 +15,6 @@ git clone https://github.com/yasuhirokamata/test_coachtech.git
 cd test_coachtech
 ```
 
-※ 上記の `<...>` は提出するリポジトリの実際のURLとディレクトリ名に置き換えてください。
-
 ### 2. .envファイルの作成と設定
 
 ```bash
@@ -93,6 +91,22 @@ docker compose ps
 ./vendor/bin/sail php -v
 ```
 
+#### Dockerビルド時の補足
+
+WSL2環境でDockerビルド時に認証情報の取得エラーが発生する場合があります。
+
+今回の検証環境では、Dockerの認証設定を一時的に切り替えることで解消しました。
+
+```bash
+mkdir -p ~/.docker-verification
+printf '{}\n' > ~/.docker-verification/config.json
+DOCKER_CONFIG=$HOME/.docker-verification ./vendor/bin/sail build
+```
+
+この方法は公開Dockerイメージを使用する場合の一時的な対処方法です。
+
+通常のDocker認証設定は変更しません。
+
 ### 5. アプリケーションキーの生成
 
 ```bash
@@ -111,14 +125,16 @@ MySQLコンテナの起動完了を確認してから実行してください。
 
 **注意：** 既存データを保持するため、通常の環境構築では `migrate:fresh` や `docker compose down -v` は使用しません。また、同じDBでシーディングを繰り返すとメールアドレスの重複などが発生する可能性があります。
 
-### 7. フロントエンドの準備・起動
+### 7. フロントエンドの準備・ビルド
 
 ```bash
 ./vendor/bin/sail npm install
-./vendor/bin/sail npm run dev
+./vendor/bin/sail npm run build
 ```
 
-`npm run dev` は開発画面を確認している間、起動したままにしてください。
+CSS・JavaScriptをビルドし、画面表示に必要なファイルを生成します。
+
+ビルドが完了したら、ブラウザからアプリケーションにアクセスしてください。
 
 ### 8. アプリケーションへのアクセス
 
@@ -179,11 +195,3 @@ MySQLコンテナの起動完了を確認してから実行してください。
 PHP 8.2環境での直近の確認結果：**61 tests passed（202 assertions）**。
 
 ---
-
-### 提出前の確認事項
-
-- [ ] クローン用URL・ディレクトリ名を実際のものに置き換える
-- [ ] `er-diagram.png` を `README.md` と同じディレクトリに配置してGitに追加する
-- [ ] 新規クローン環境でComposerインストールからシーディングまで通して検証する
-- [ ] シーディング後、記載した3アカウントでログインできることを確認する
-- [ ] `compose.yaml` と `config/database.php` のPHP 8.2対応変更をコミットする
