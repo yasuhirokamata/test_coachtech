@@ -9,10 +9,18 @@ use App\Models\Attendance;
 use Illuminate\Http\Request;
 use App\Models\BreakTime;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class AdminAttendanceController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * 指定日の一般ユーザーの勤怠一覧を表示する。
+     *
+     * @param Request $request
+     * @return View
+     */
+    public function index(Request $request): View
     {
         $date = $request->date
             ? Carbon::parse($request->date)
@@ -103,7 +111,13 @@ class AdminAttendanceController extends Controller
         );
     }
 
-    public function show($attendance_id)
+    /**
+     * 指定された勤怠の詳細画面を表示する。
+     *
+     * @param int $attendance_id
+     * @return View
+     */
+    public function show(int $attendance_id): View
     {
         $attendance = Attendance::with([
             'breaks' => function ($query) {
@@ -154,7 +168,14 @@ class AdminAttendanceController extends Controller
         );
     }
 
-    public function update(Request $request, $attendance_id)
+    /**
+     * 管理者が指定された勤怠情報を修正する。
+     *
+     * @param Request $request
+     * @param int $attendance_id
+     * @return RedirectResponse
+     */
+    public function update(Request $request, int $attendance_id): RedirectResponse
     {
         // 管理者権限を確認
         abort_unless(
