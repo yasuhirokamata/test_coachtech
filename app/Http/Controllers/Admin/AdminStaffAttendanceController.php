@@ -43,6 +43,10 @@ class AdminStaffAttendanceController extends Controller
             ->orderBy('work_date')
             ->get();
 
+        $attendancesByDate = $attendances->groupBy(function ($attendance) {
+            return Carbon::parse($attendance->work_date)->format('Y-m-d');
+        });
+
         $formattedAttendanceRecords = [];
 
         $startOfMonth = $date->copy()->startOfMonth();
@@ -54,15 +58,9 @@ class AdminStaffAttendanceController extends Controller
             $day->addDay()
         ) {
 
-            $attendance = $attendances->first(
-                function ($item) use ($day) {
-
-                    return Carbon::parse(
-                        $item->work_date
-                    )->format('Y-m-d')
-                        === $day->format('Y-m-d');
-                }
-            );
+            $attendance = $attendancesByDate
+                ->get($day->format('Y-m-d'))
+                ?->first();
 
             if (!$attendance) {
 
