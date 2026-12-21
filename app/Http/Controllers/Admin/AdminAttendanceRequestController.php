@@ -9,10 +9,18 @@ use Carbon\Carbon;
 use App\Models\Attendance;
 use App\Models\BreakTime;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class AdminAttendanceRequestController extends Controller
 {
-    public function show($attendance_correct_request_id)
+    /**
+     * 指定された勤怠修正申請の詳細画面を表示する。
+     *
+     * @param int $attendance_correct_request_id
+     * @return View
+     */
+    public function show(int $attendance_correct_request_id): View
     {
         $request = AttendanceRequest::with(
             'attendance.user',
@@ -69,9 +77,15 @@ class AdminAttendanceRequestController extends Controller
         );
     }
 
+    /**
+     * 勤怠修正申請を承認し、勤怠データに反映する。
+     *
+     * @param int $attendance_correct_request_id
+     * @return RedirectResponse
+     */
     public function update(
-        $attendance_correct_request_id
-    )
+        int $attendance_correct_request_id
+    ): RedirectResponse
     {
         // 修正申請を取得
         $attendanceRequest =
