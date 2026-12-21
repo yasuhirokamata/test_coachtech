@@ -19,46 +19,41 @@ class AttendanceRequestController extends Controller
     {
         if (Auth::user()->role === 1) {
 
-            $applications = collect();
-
-            foreach (
-                AttendanceRequest::with('attendance.user')
+            $applications = AttendanceRequest::with('attendance.user')
                 ->latest()
                 ->get()
-                as $application
-            ) {
+                ->map(function ($application) {
 
-                $applications->push((object)[
+                    return (object)[
+                        'id' => $application->id,
 
-                    'id' => $application->id,
+                        'approval_status' =>
+                            $application->status == 0
+                            ? '承認待ち'
+                            : '承認済み',
 
-                    'approval_status' =>
-                        $application->status == 0
-                        ? '承認待ち'
-                        : '承認済み',
+                        'user' => (object)[
+                            'name' =>
+                                $application
+                                ->attendance
+                                ->user
+                                ->name,
+                        ],
 
-                    'user' => (object)[
-                        'name' =>
-                            $application
-                            ->attendance
-                            ->user
-                            ->name,
-                    ],
+                        'AttendanceRecord' => (object)[
+                            'date' =>
+                                $application
+                                ->attendance
+                                ->work_date,
+                        ],
 
-                    'AttendanceRecord' => (object)[
-                        'date' =>
-                            $application
-                            ->attendance
-                            ->work_date,
-                    ],
+                        'comment' =>
+                            $application->note,
 
-                    'comment' =>
-                        $application->note,
-
-                    'application_date' =>
-                        $application->created_at,
-                ]);
-            }
+                        'application_date' =>
+                            $application->created_at,
+                    ];
+                });
 
             return view(
                 'admin.admin-application-list',
