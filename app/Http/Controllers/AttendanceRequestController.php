@@ -6,10 +6,16 @@ use App\Models\AttendanceRequest;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Contracts\View\View;
 
 class AttendanceRequestController extends Controller
 {
-    public function index()
+    /**
+     * ログインユーザーの権限に応じた勤怠修正申請一覧を表示する。
+     *
+     * @return View
+     */
+    public function index(): View
     {
         if (Auth::user()->role === 1) {
 
