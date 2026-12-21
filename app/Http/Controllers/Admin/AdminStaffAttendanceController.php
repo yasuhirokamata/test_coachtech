@@ -7,10 +7,18 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\Attendance;
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 
 class AdminStaffAttendanceController extends Controller
 {
-    public function index(Request $request, $user_id)
+    /**
+     * 指定されたスタッフの月次勤怠一覧を表示する。
+     *
+     * @param Request $request
+     * @param int $user_id
+     * @return View
+     */
+    public function index(Request $request, int $user_id): View
     {
         $user = User::findOrFail($user_id);
 
