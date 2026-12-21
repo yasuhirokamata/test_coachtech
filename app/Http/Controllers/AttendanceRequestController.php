@@ -77,6 +77,7 @@ class AttendanceRequestController extends Controller
                 );
             }
         )
+        ->with('attendance')
         ->latest()
         ->get();
 
