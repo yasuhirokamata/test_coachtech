@@ -9,10 +9,17 @@ use App\Models\Attendance;
 use App\Models\BreakTime;
 use App\Models\AttendanceRequest;
 use App\Models\AttendanceRequestBreak;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class AttendanceController extends Controller
 {
-    public function index()
+     /**
+     * 当日の勤怠登録画面を表示する。
+     *
+     * @return View
+     */
+    public function index(): View
     {
         $user = Auth::user();
 
@@ -58,7 +65,13 @@ class AttendanceController extends Controller
         );
     }
 
-        public function list(Request $request)
+        /**
+         * 指定月の勤怠一覧画面を表示する。
+         *
+         * @param Request $request
+         * @return View
+         */
+        public function list(Request $request): View
         {
             $date = $request->date
                 ? Carbon::parse($request->date)
@@ -187,7 +200,13 @@ class AttendanceController extends Controller
             );
         }
 
-    public function store(Request $request)
+    /**
+     * 出勤・退勤・休憩の操作を登録する。
+     *
+     * @param Request $request
+     * @return RedirectResponse
+     */
+    public function store(Request $request): RedirectResponse
     {
         $today = Carbon::today();
 
@@ -266,7 +285,13 @@ class AttendanceController extends Controller
         return redirect('/attendance');
     }
 
-        public function show($attendance_id)
+        /**
+         * 指定された勤怠の詳細画面を表示する。
+         *
+         * @param int $attendance_id
+         * @return View
+         */
+        public function show(int $attendance_id): View
         {
             $attendance = Attendance::with('breaks')
                 ->findOrFail($attendance_id);
@@ -324,10 +349,17 @@ class AttendanceController extends Controller
             );
         }
 
+        /**
+         * 勤怠修正申請を登録する。
+         *
+         * @param Request $request
+         * @param int $attendance_id
+         * @return RedirectResponse
+         */
         public function update(
             Request $request,
-            $attendance_id
-        )
+            int $attendance_id
+        ): RedirectResponse
         {
             $request->validate(
                 [
