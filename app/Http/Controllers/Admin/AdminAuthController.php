@@ -5,15 +5,28 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class AdminAuthController extends Controller
 {
-    public function create()
+    /**
+     * 管理者ログイン画面を表示する。
+     *
+     * @return View
+     */
+    public function create(): View
     {
         return view('admin.admin-login');
     }
 
-    public function store(Request $request)
+    /**
+     * 管理者のログイン認証を実行する。
+     *
+     * @param Request $request
+     * @return RedirectResponse
+     */
+    public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate(
             [
