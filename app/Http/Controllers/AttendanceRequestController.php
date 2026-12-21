@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 use Carbon\Carbon;
 use App\Models\AttendanceRequest;
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Contracts\View\View;
 
