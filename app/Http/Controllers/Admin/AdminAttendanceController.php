@@ -45,6 +45,16 @@ class AdminAttendanceController extends Controller
 
         foreach ($attendanceRecords as $attendance) {
 
+            // 出勤時刻を分単位で表示
+            $attendance->clock_in = $attendance->clock_in
+                ? Carbon::parse($attendance->clock_in)->format('H:i')
+                : null;
+
+            // 退勤時刻を分単位で表示
+            $attendance->clock_out = $attendance->clock_out
+                ? Carbon::parse($attendance->clock_out)->format('H:i')
+                : null;
+
             $totalBreakMinutes = 0;
 
             foreach ($attendance->breaks as $break) {
@@ -139,9 +149,13 @@ class AdminAttendanceController extends Controller
                 $attendance->work_date
             )->format('n月j日'),
 
-            'clock_in' => $attendance->clock_in,
+            'clock_in' => $attendance->clock_in
+                ? Carbon::parse($attendance->clock_in)->format('H:i')
+                : '',
 
-            'clock_out' => $attendance->clock_out,
+            'clock_out' => $attendance->clock_out
+                ? Carbon::parse($attendance->clock_out)->format('H:i')
+                : '',
 
             'comment' => $attendance->note,
 
@@ -152,9 +166,13 @@ class AdminAttendanceController extends Controller
 
             $attendanceRecord['breaks'][] = [
 
-                'break_in' => $break->break_start,
+                'break_in' => $break->break_start
+                    ? Carbon::parse($break->break_start)->format('H:i')
+                    : '',
 
-                'break_out' => $break->break_end,
+                'break_out' => $break->break_end
+                    ? Carbon::parse($break->break_end)->format('H:i')
+                    : '',
 
             ];
         }

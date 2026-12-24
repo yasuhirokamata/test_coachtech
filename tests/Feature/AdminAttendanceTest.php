@@ -187,12 +187,12 @@ class AdminAttendanceTest extends TestCase
                     $record['id'] === $this->attendance->id
                     && $record['year'] === '2026年'
                     && $record['date'] === '12月1日'
-                    && $record['clock_in'] === '09:00:00'
-                    && $record['clock_out'] === '18:00:00'
+                    && $record['clock_in'] === '09:00'
+                    && $record['clock_out'] === '18:00'
                     && $record['comment'] === '通常勤務'
                     && count($record['breaks']) === 1
-                    && $record['breaks'][0]['break_in'] === '12:00:00'
-                    && $record['breaks'][0]['break_out'] === '13:00:00';
+                    && $record['breaks'][0]['break_in'] === '12:00'
+                    && $record['breaks'][0]['break_out'] === '13:00';
             }
         );
     }

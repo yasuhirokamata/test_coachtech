@@ -38,11 +38,13 @@ class AdminAttendanceRequestController extends Controller
                 $request->attendance->work_date
             ),
 
-            'new_clock_in' =>
-                $request->requested_clock_in,
+            'new_clock_in' => $request->requested_clock_in
+                ? Carbon::parse($request->requested_clock_in)->format('H:i')
+                : '',
 
-            'new_clock_out' =>
-                $request->requested_clock_out,
+            'new_clock_out' => $request->requested_clock_out
+                ? Carbon::parse($request->requested_clock_out)->format('H:i')
+                : '',
 
             'comment' =>
                 $request->note,
@@ -57,11 +59,13 @@ class AdminAttendanceRequestController extends Controller
                     ->map(function ($break) {
 
                         return (object)[
-                            'break_in' =>
-                                $break->requested_break_start,
+                            'break_in' => $break->requested_break_start
+                                ? Carbon::parse($break->requested_break_start)->format('H:i')
+                                : '',
 
-                            'break_out' =>
-                                $break->requested_break_end,
+                            'break_out' => $break->requested_break_end
+                                ? Carbon::parse($break->requested_break_end)->format('H:i')
+                                : '',
                         ];
                     }),
         ];

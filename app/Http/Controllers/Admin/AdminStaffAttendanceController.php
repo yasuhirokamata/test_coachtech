@@ -128,8 +128,13 @@ class AdminStaffAttendanceController extends Controller
             $formattedAttendanceRecords[] = [
                 'id' => $attendance->id,
                 'date' => $day->format('m/d'),
-                'clock_in' => $attendance->clock_in,
-                'clock_out' => $attendance->clock_out,
+                'clock_in' => $attendance->clock_in
+                    ? Carbon::parse($attendance->clock_in)->format('H:i')
+                    : '',
+
+                'clock_out' => $attendance->clock_out
+                    ? Carbon::parse($attendance->clock_out)->format('H:i')
+                    : '',
                 'total_break_time' => $totalBreakTime,
                 'total_time' => $totalWorkTime,
             ];
