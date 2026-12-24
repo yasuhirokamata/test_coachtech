@@ -25,6 +25,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/attendance/list', [AttendanceController::class, 'list']);
 
     Route::get(
+        '/attendance/date/{work_date}',
+        [AttendanceController::class, 'showByDate']
+    )->where('work_date', '[0-9]{4}-[0-9]{2}-[0-9]{2}');
+
+    Route::post(
+        '/attendance/date/{work_date}',
+        [AttendanceController::class, 'updateByDate']
+    )->where('work_date', '[0-9]{4}-[0-9]{2}-[0-9]{2}');
+
+    Route::get(
         '/attendance/{attendance_id}',
         [AttendanceController::class, 'show']
     );
@@ -32,6 +42,11 @@ Route::middleware('auth')->group(function () {
     Route::get(
         '/stamp_correction_request/list',
         [AttendanceRequestController::class, 'index']
+    );
+
+    Route::get(
+        '/application/{application_id}',
+        [AttendanceRequestController::class, 'show']
     );
 
     Route::post(

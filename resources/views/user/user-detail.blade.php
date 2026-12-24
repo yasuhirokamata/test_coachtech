@@ -156,7 +156,11 @@
                 </div>
 
                 <div class="form__button">
-                    <p class="readonly-message">承認待ちのため修正できません</p>
+                    @if (isset($data['application_status']) && $data['application_status'] === 1)
+                        <p class="readonly-message">承認済み</p>
+                    @else
+                        <p class="readonly-message">承認待ちのため修正できません</p>
+                    @endif
                 </div>
             @endif
 

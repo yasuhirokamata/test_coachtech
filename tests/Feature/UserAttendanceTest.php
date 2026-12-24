@@ -130,8 +130,8 @@ class UserAttendanceTest extends TestCase
                     fn ($record) =>
                         $record['id'] === $this->attendance->id
                         && $record['date'] === '12/01'
-                        && $record['clock_in'] === '09:00:00'
-                        && $record['clock_out'] === '18:00:00'
+                        && $record['clock_in'] === '09:00'
+                        && $record['clock_out'] === '18:00'
                 );
             }
         );
@@ -235,8 +235,8 @@ class UserAttendanceTest extends TestCase
                     $data['id'] === $this->attendance->id
                     && $data['year'] === '2026年'
                     && $data['date'] === '12月1日'
-                    && $data['clock_in'] === '09:00:00'
-                    && $data['clock_out'] === '18:00:00';
+                    && $data['clock_in'] === '09:00'
+                    && $data['clock_out'] === '18:00';
             }
         );
     }
@@ -257,8 +257,8 @@ class UserAttendanceTest extends TestCase
                 $breaks = $data['breaks'];
 
                 return count($breaks) === 1
-                    && $breaks[0]['break_in'] === '12:00:00'
-                    && $breaks[0]['break_out'] === '13:00:00';
+                    && $breaks[0]['break_in'] === '12:00'
+                    && $breaks[0]['break_out'] === '13:00';
             }
         );
     }

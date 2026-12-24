@@ -108,4 +108,66 @@ class AttendanceRequestController extends Controller
             )
         );
     }
+
+    /**
+     * ログインユーザーの勤怠修正申請詳細を表示する。
+     */
+    public function show(int $application_id)
+    {
+        $application = AttendanceRequest::with([
+            'attendance.user',
+            'attendanceRequestBreaks',
+        ])->findOrFail($application_id);
+
+        // 他人の申請を閲覧できないようにする
+        abort_unless(
+            (int) $application->attendance->user_id === (int) Auth::id(),
+            403
+        );
+
+        $attendance = $application->attendance;
+        $user = $attendance->user;
+
+        $data = [
+            'id' => $attendance->id,
+
+            'year' => Carbon::parse(
+                $attendance->work_date
+            )->format('Y年'),
+
+            'date' => Carbon::parse(
+                $attendance->work_date
+            )->format('n月j日'),
+
+            'clock_in' => $application->requested_clock_in
+                ? Carbon::parse($application->requested_clock_in)->format('H:i')
+                : '',
+
+            'clock_out' => $application->requested_clock_out
+                ? Carbon::parse($application->requested_clock_out)->format('H:i')
+                : '',
+
+            'comment' => $application->note,
+
+            'application' => $application,
+            'application_status' => (int) $application->status,
+
+            'breaks' => $application->attendanceRequestBreaks
+                ->sortBy('id')
+                ->map(function ($break) {
+                    return [
+                        'break_in' => $break->requested_break_start,
+                        'break_out' => $break->requested_break_end,
+                    ];
+                })
+                ->values()
+                ->all(),
+        ];
+
+        return view(
+            'user.user-detail',
+            compact('user', 'data')
+        );
+    }
+
 }

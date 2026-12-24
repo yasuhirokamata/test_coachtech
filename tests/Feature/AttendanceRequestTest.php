@@ -292,10 +292,10 @@ class AttendanceRequestTest extends TestCase
             function ($data) use ($application) {
                 return $data->id === $application->id
                     && $data->approval_status === '承認待ち'
-                    && $data->new_clock_in === '08:50:00'
-                    && $data->new_clock_out === '18:10:00'
+                    && $data->new_clock_in === '08:50'
+                    && $data->new_clock_out === '18:10'
                     && $data->proposalBreaks->count() === 1
-                    && $data->proposalBreaks[0]->break_in === '12:30:00';
+                    && $data->proposalBreaks[0]->break_in === '12:30';
             }
         );
     }
