@@ -475,8 +475,11 @@ class AttendanceController extends Controller
 
         /**
          * 勤怠実績のない日の詳細画面を表示する。
+         *
+         * @param string $work_date
+         * @return View|RedirectResponse
          */
-        public function showByDate(string $work_date)
+        public function showByDate(string $work_date): View|RedirectResponse
         {
             $date = Carbon::createFromFormat(
                 '!Y-m-d',
@@ -522,11 +525,16 @@ class AttendanceController extends Controller
         }
     /**
      * 勤怠実績がない日の修正申請を登録する。
+     *
+     * @param Request $request
+     * @param string $work_date
+     * @return RedirectResponse
      */
     public function updateByDate(
         Request $request,
         string $work_date
-    ) {
+    ): RedirectResponse
+    {
         // 日付の確認
         try {
             $date = Carbon::createFromFormat('!Y-m-d', $work_date);

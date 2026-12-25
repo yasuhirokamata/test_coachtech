@@ -112,8 +112,11 @@ class AttendanceRequestController extends Controller
 
     /**
      * ログインユーザーの勤怠修正申請詳細を表示する。
+     *
+     * @param int $application_id
+     * @return View
      */
-    public function show(int $application_id)
+    public function show(int $application_id): View
     {
         $application = AttendanceRequest::with([
             'attendance.user',
