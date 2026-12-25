@@ -184,14 +184,14 @@ CSS・JavaScriptをビルドし、画面表示に必要なファイルを生成�
 
 ※ メール認証は応用要件として扱い、現時点ではシーディング時に認証済み日時を設定していません。
 
-## Featureテスト
+## テスト
 
 テスト設定は `phpunit.xml` でSQLiteインメモリDBを指定しています。実行前にテストDBの設定を確認してください。
 
 ```bash
-./vendor/bin/sail artisan test --testsuite=Feature
+./vendor/bin/sail artisan test
 ```
 
-PHP 8.2環境での直近の確認結果：**61 tests passed（202 assertions）**。
+PHP 8.2環境での直近の確認結果：**68 tests passed（235 assertions）**。
 
 ---
