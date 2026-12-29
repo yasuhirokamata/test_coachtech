@@ -132,6 +132,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
         [AdminStaffAttendanceController::class, 'index']
     );
 
+    Route::post(
+        '/export',
+        [AdminStaffAttendanceController::class, 'export']
+    )->name('admin.staff.export');
+
     Route::get(
         '/stamp_correction_request/approve/{attendance_correct_request_id}',
         [AdminAttendanceRequestController::class, 'show']

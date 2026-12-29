@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Attendance;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminStaffAttendanceController extends Controller
 {
@@ -149,6 +150,140 @@ class AdminStaffAttendanceController extends Controller
                 'nextMonth',
                 'formattedAttendanceRecords'
             )
+        );
+    }
+
+    /**
+     * 指定スタッフの月次勤怠データをCSV出力する。
+     *
+     * @param Request $request
+     * @return StreamedResponse
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $validated = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'year_month' => ['required', 'date_format:Y-m'],
+        ]);
+
+        $userId = (int) $validated['user_id'];
+
+        $date = Carbon::createFromFormat(
+            '!Y-m',
+            $validated['year_month']
+        );
+
+        $attendances = Attendance::with('breaks')
+            ->where('user_id', $userId)
+            ->whereYear('work_date', $date->year)
+            ->whereMonth('work_date', $date->month)
+            ->orderBy('work_date')
+            ->get()
+            ->keyBy(function ($attendance) {
+                return Carbon::parse($attendance->work_date)
+                    ->format('Y-m-d');
+            });
+
+        $filename = sprintf(
+            'attendance_%d_%s.csv',
+            $userId,
+            $date->format('Y_m')
+        );
+
+        return response()->streamDownload(
+            function () use ($attendances, $date) {
+                $output = fopen('php://output', 'w');
+
+                // Excelで文字化けしにくいようUTF-8 BOMを付与
+                fwrite($output, "\xEF\xBB\xBF");
+
+                fputcsv($output, [
+                    '日付',
+                    '出勤',
+                    '退勤',
+                    '休憩',
+                    '合計',
+                ]);
+
+                $startOfMonth = $date->copy()->startOfMonth();
+                $endOfMonth = $date->copy()->endOfMonth();
+
+                for (
+                    $day = $startOfMonth->copy();
+                    $day->lte($endOfMonth);
+                    $day->addDay()
+                ) {
+                    $attendance = $attendances->get(
+                        $day->format('Y-m-d')
+                    );
+
+                    if (!$attendance) {
+                        fputcsv($output, [
+                            $day->format('m/d'),
+                            '',
+                            '',
+                            '',
+                            '',
+                        ]);
+
+                        continue;
+                    }
+
+                    $totalBreakMinutes = 0;
+
+                    foreach ($attendance->breaks as $break) {
+                        if ($break->break_start && $break->break_end) {
+                            $totalBreakMinutes += Carbon::parse(
+                                $break->break_end
+                            )->diffInMinutes(
+                                Carbon::parse($break->break_start)
+                            );
+                        }
+                    }
+
+                    $totalBreakTime = sprintf(
+                        '%d:%02d',
+                        intdiv($totalBreakMinutes, 60),
+                        $totalBreakMinutes % 60
+                    );
+
+                    $totalWorkTime = '';
+
+                    if ($attendance->clock_in && $attendance->clock_out) {
+                        $workMinutes = Carbon::parse(
+                            $attendance->clock_out
+                        )->diffInMinutes(
+                            Carbon::parse($attendance->clock_in)
+                        ) - $totalBreakMinutes;
+
+                        $totalWorkTime = sprintf(
+                            '%d:%02d',
+                            intdiv($workMinutes, 60),
+                            $workMinutes % 60
+                        );
+                    }
+
+                    fputcsv($output, [
+                        $day->format('m/d'),
+                        $attendance->clock_in
+                            ? Carbon::parse($attendance->clock_in)
+                                ->format('H:i')
+                            : '',
+                        $attendance->clock_out
+                            ? Carbon::parse($attendance->clock_out)
+                                ->format('H:i')
+                            : '',
+                        $totalBreakTime,
+                        $totalWorkTime,
+                    ]);
+                }
+
+                fclose($output);
+            },
+            $filename,
+            [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+            ]
         );
     }
 }

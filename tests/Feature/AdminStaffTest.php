@@ -271,4 +271,85 @@ class AdminStaffTest extends TestCase
             }
         );
     }
+
+    // ----------------------------------------
+    // 応用機能：スタッフ別月次勤怠CSV出力
+    // ----------------------------------------
+
+    public function test_staff_attendance_csv_export(): void
+    {
+        $response = $this->post('/export', [
+            'user_id' => $this->user->id,
+            'year_month' => '2026-12',
+        ]);
+
+        // ダウンロードが成功する
+        $response->assertStatus(200);
+
+        // CSVファイルとしてダウンロードされる
+        $response->assertDownload(
+            'attendance_' . $this->user->id . '_2026_12.csv'
+        );
+
+        // CSVの内容を取得
+        $content = $response->streamedContent();
+
+        // UTF-8 BOMを除去
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
+
+        // 見出しを確認
+        $this->assertStringContainsString(
+            '日付,出勤,退勤,休憩,合計',
+            $content
+        );
+
+        // 勤怠データを確認
+        $this->assertStringContainsString(
+            '12/15,09:00,18:00,1:00,8:00',
+            $content
+        );
+
+        // 勤怠記録がない日を確認
+        $this->assertStringContainsString(
+            '12/01,,,,',
+            $content
+        );
+    }
+
+    // 一般ユーザーはCSV出力できない
+    public function test_normal_user_cannot_export_csv(): void
+    {
+        // 一般ユーザーとしてログイン
+        $this->actingAs($this->user);
+
+        $response = $this->post('/export', [
+            'user_id' => $this->user->id,
+            'year_month' => '2026-12',
+        ]);
+
+        // アクセス拒否を確認
+        $response->assertForbidden();
+    }
+
+    // 存在しないスタッフIDではCSV出力できない
+    public function test_csv_export_invalid_user_id(): void
+    {
+        $response = $this->post('/export', [
+            'user_id' => 999999,
+            'year_month' => '2026-12',
+        ]);
+
+        $response->assertSessionHasErrors('user_id');
+    }
+    
+    // 不正な年月ではCSV出力できない
+    public function test_csv_export_invalid_year_month(): void
+    {
+        $response = $this->post('/export', [
+            'user_id' => $this->user->id,
+            'year_month' => 'invalid-month',
+        ]);
+
+        $response->assertSessionHasErrors('year_month');
+    }
 }
