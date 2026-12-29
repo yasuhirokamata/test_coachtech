@@ -18,7 +18,7 @@ Route::get('/', function () {
     return redirect('/login');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'general.verified'])->group(function () {
 
     Route::get('/attendance', [AttendanceController::class, 'index']);
 
