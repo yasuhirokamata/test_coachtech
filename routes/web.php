@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRequestController;
+use App\Http\Controllers\AttendanceReportController;
 
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminAttendanceController;
@@ -33,6 +34,11 @@ Route::middleware(['auth', 'general.verified'])->group(function () {
         '/attendance/date/{work_date}',
         [AttendanceController::class, 'updateByDate']
     )->where('work_date', '[0-9]{4}-[0-9]{2}-[0-9]{2}');
+
+    Route::get(
+        '/attendance/report',
+        [AttendanceReportController::class, 'index']
+    )->name('attendance.report');
 
     Route::get(
         '/attendance/{attendance_id}',
