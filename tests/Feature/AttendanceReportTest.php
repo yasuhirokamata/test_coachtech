@@ -344,4 +344,53 @@ class AttendanceReportTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    /**
+     * 勤怠データがない月は労働時間・残業時間を0として表示する
+     */
+    public function test_report_shows_zero_for_month_without_attendance(): void
+    {
+        Carbon::setTestNow(
+            Carbon::create(2026, 12, 15, 12, 0, 0)
+        );
+
+        try {
+            $user = User::factory()->create([
+                'role' => 0,
+            ]);
+
+            // 12月のみ勤怠データを作成
+            $attendance = Attendance::factory()->create([
+                'user_id' => $user->id,
+                'work_date' => '2026-12-10',
+                'clock_in' => '09:00:00',
+                'clock_out' => '18:00:00',
+            ]);
+
+            BreakTime::factory()->create([
+                'attendance_id' => $attendance->id,
+                'break_start' => '12:00:00',
+                'break_end' => '13:00:00',
+            ]);
+
+            $response = $this->actingAs($user)
+                ->get('/attendance/report');
+
+            $response->assertOk();
+
+            $response->assertViewHas(
+                'monthlyTrend',
+                function ($monthlyTrend) {
+                    $reports = collect($monthlyTrend)->keyBy('month');
+
+                    return
+                        $reports['2026-11']['work_minutes'] === 0
+                        && $reports['2026-11']['overtime_minutes'] === 0
+                        && $reports['2026-12']['work_minutes'] === 480;
+                }
+            );
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }

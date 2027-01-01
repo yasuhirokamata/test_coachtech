@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'user1@example.com',
             'password' => bcrypt('password'),
             'role' => 0,
+            'email_verified_at' => now(),
         ]);
    
         User::create([
@@ -25,6 +26,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'user2@example.com',
             'password' => bcrypt('password'),
             'role' => 0,
+            'email_verified_at' => now(),
         ]);
 
         User::create([
@@ -32,6 +34,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'user3@example.com',
             'password' => bcrypt('password'),
             'role' => 1,
+            'email_verified_at' => now(),
         ]);
 
         Attendance::factory()->count(20)->create();

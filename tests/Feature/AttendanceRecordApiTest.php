@@ -1123,4 +1123,99 @@ class AttendanceRecordApiTest extends TestCase
             '取得件数は100以下で指定してください。'
         );
     }
+
+    /**
+     * GET詳細APIで休憩情報と修正申請情報を取得できる
+     */
+    public function test_show_returns_breaks_and_applications(): void
+    {
+        $user = User::factory()->create();
+
+        $attendance = \App\Models\Attendance::factory()->create([
+            'user_id' => $user->id,
+            'work_date' => '2026-12-30',
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+        ]);
+
+        // 休憩データ
+        $break = \App\Models\BreakTime::factory()->create([
+            'attendance_id' => $attendance->id,
+            'break_start' => '12:00:00',
+            'break_end' => '13:00:00',
+        ]);
+
+        // 修正申請データ
+        $application = \App\Models\AttendanceRequest::factory()->create([
+            'attendance_id' => $attendance->id,
+            'note' => '修正申請テスト',
+            'status' => 0,
+        ]);
+
+        $response = $this->getJson(
+            "/api/v1/attendance-records/{$attendance->id}"
+        );
+
+        $response->assertOk();
+
+        // ユーザー情報
+        $response->assertJsonPath('data.user.id', $user->id);
+
+        // 休憩情報
+        $response->assertJsonPath('data.breaks.0.id', $break->id);
+        $response->assertJsonPath('data.breaks.0.break_in', '12:00:00');
+        $response->assertJsonPath('data.breaks.0.break_out', '13:00:00');
+
+        // 修正申請情報
+        $response->assertJsonPath('data.applications.0.id', $application->id);
+        $response->assertJsonPath('data.applications.0.status', 0);
+        $response->assertJsonPath(
+            'data.applications.0.comment',
+            '修正申請テスト'
+        );
+    }
+
+    /**
+     * GET一覧APIで必要なレスポンス項目が返る
+     */
+    public function test_index_returns_required_fields(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'テストユーザー',
+        ]);
+
+        \App\Models\Attendance::factory()->create([
+            'user_id' => $user->id,
+            'work_date' => '2026-12-30',
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+            'note' => '一覧項目テスト',
+        ]);
+
+        $response = $this->getJson('/api/v1/attendance-records');
+
+        $response->assertOk();
+
+        $response->assertJsonStructure([
+            'data' => [
+                '*' => [
+                    'id',
+                    'user_id',
+                    'user_name',
+                    'date',
+                    'clock_in',
+                    'clock_out',
+                    'total_time',
+                    'total_break_time',
+                    'comment',
+                ],
+            ],
+            'meta' => [
+                'current_page',
+                'last_page',
+                'per_page',
+                'total',
+            ],
+        ]);
+    }
 }
