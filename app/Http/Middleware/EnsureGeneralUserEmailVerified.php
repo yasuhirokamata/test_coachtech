@@ -10,6 +10,10 @@ class EnsureGeneralUserEmailVerified
 {
     /**
      * 一般ユーザーのみメール認証を必須にする。
+     *
+     * @param Request $request HTTPリクエスト
+     * @param Closure $next 次の処理
+     * @return Response HTTPレスポンス
      */
     public function handle(
         Request $request,

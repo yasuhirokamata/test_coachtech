@@ -11,6 +11,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Http\Requests\Api\V1\StoreAttendanceRecordRequest;
 use App\Http\Requests\Api\V1\UpdateAttendanceRecordRequest;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Http\JsonResponse;
 
 class AttendanceRecordController extends Controller
 {
@@ -76,7 +77,10 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * 勤怠詳細を取得する
+     * 指定された勤怠の詳細情報を取得する。
+     *
+     * @param int $attendanceRecord 勤怠ID
+     * @return AttendanceRecordResource 勤怠詳細情報
      */
     public function show(int $attendanceRecord): AttendanceRecordResource
     {
@@ -90,7 +94,10 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * 勤怠データを登録する。
+     * 認証ユーザーの勤怠データを登録する。
+     *
+     * @param StoreAttendanceRecordRequest $request 登録データ
+     * @return AttendanceRecordResource 登録した勤怠情報
      */
     public function store(StoreAttendanceRecordRequest $request): AttendanceRecordResource
     {
@@ -111,7 +118,11 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * 勤怠データを更新する。
+     * 指定された勤怠データを更新する。
+     *
+     * @param UpdateAttendanceRecordRequest $request 更新データ
+     * @param int $attendanceRecord 勤怠ID
+     * @return AttendanceRecordResource 更新後の勤怠情報
      */
     public function update(
         UpdateAttendanceRecordRequest $request,
@@ -169,9 +180,13 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * 勤怠データを削除する。
+     * 指定された勤怠データを削除する。
+     *
+     * @param Request $request リクエスト
+     * @param int $attendanceRecord 勤怠ID
+     * @return JsonResponse 削除結果（204 No Content）
      */
-    public function destroy(Request $request, int $attendanceRecord)
+    public function destroy(Request $request, int $attendanceRecord): JsonResponse
     {
         $attendance = Attendance::findOrFail($attendanceRecord);
 

@@ -49,34 +49,44 @@ class AttendanceReportController extends Controller
         $earlyLeaveCount = 0;
         $longWorkDays = 0;
 
-        for ($i = 5; $i >= 0; $i--) {
-            $month = $currentMonth->copy()->subMonths($i)->format('Y-m');
+        $monthlyReports = collect(range(5, 0))
+            ->mapWithKeys(function (int $i) use ($currentMonth): array {
+                $month = $currentMonth->copy()->subMonths($i)->format('Y-m');
 
-            $monthlyReports[$month] = [
-                'month' => $month,
-                'work_minutes' => 0,
-                'overtime_minutes' => 0,
-            ];
-        }
+                return [
+                    $month => [
+                        'month' => $month,
+                        'work_minutes' => 0,
+                        'overtime_minutes' => 0,
+                    ],
+                ];
+            })
+            ->all();
 
-        foreach ($attendances as $attendance) {
-
-            // 出勤・退勤がそろっていない勤怠は集計しない
-            if (!$attendance->clock_in || !$attendance->clock_out) {
-                continue;
-            }
-
-            $month = Carbon::parse($attendance->work_date)->format('Y-m');
+        // 出勤・退勤がそろっている勤怠だけを集計する
+        $attendances
+            ->filter(function ($attendance): bool {
+                return (bool) ($attendance->clock_in && $attendance->clock_out);
+            })
+            ->each(function ($attendance) use (
+                $currentMonth,
+                &$monthlyReports,
+                &$completedWorkDays,
+                &$lateCount,
+                &$earlyLeaveCount,
+                &$longWorkDays
+            ): void {
+                $month = Carbon::parse($attendance->work_date)->format('Y-m');
 
             // 休憩時間を分単位で計算
-            $breakMinutes = 0;
-
-            foreach ($attendance->breaks as $break) {
-                if ($break->break_start && $break->break_end) {
-                    $breakMinutes += Carbon::parse($break->break_start)
+            $breakMinutes = $attendance->breaks
+                ->filter(function ($break): bool {
+                    return $break->break_start && $break->break_end;
+                })
+                ->sum(function ($break): int {
+                    return Carbon::parse($break->break_start)
                         ->diffInMinutes(Carbon::parse($break->break_end));
-                }
-            }
+                });
 
             // 実労働時間
             $workMinutes = Carbon::parse($attendance->clock_in)
@@ -116,7 +126,7 @@ class AttendanceReportController extends Controller
                     $longWorkDays++;
                 }
             }
-        }
+        });
 
         // 6か月間の総労働時間
         $totalWorkMinutes = array_sum(
